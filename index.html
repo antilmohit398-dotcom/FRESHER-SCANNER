@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Freshers Party Scanner</title>
+
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: Arial, sans-serif;
+      background: #111;
+      color: white;
+      text-align: center;
+    }
+
+    h1 {
+      margin-bottom: 20px;
+    }
+
+    #reader {
+      width: 100%;
+      max-width: 500px;
+      margin: auto;
+      background: white;
+      border-radius: 15px;
+      overflow: hidden;
+    }
+
+    #result {
+      max-width: 500px;
+      margin: 20px auto;
+      padding: 25px 10px;
+      border-radius: 15px;
+      font-size: 25px;
+      font-weight: bold;
+      background: #333;
+    }
+
+    #name {
+      font-size: 20px;
+      margin-top: 10px;
+    }
+
+    .valid {
+      background: #087f23 !important;
+    }
+
+    .used {
+      background: #c62828 !important;
+    }
+
+    .invalid {
+      background: #c62828 !important;
+    }
+
+    .payment {
+      background: #ef6c00 !important;
+    }
+
+    .checking {
+      background: #555 !important;
+    }
+  </style>
+</head>
+
+<body>
+
+<h1>🎟️ Freshers Party</h1>
+<h2>QR Entry Scanner</h2>
+
+<div id="reader"></div>
+
+<div id="result">
+  Scan a ticket QR
+</div>
+
+<div id="name"></div>
+
+
+<script>
+
+const API_URL =
+"https://script.google.com/macros/s/AKfycbz-Se-AMQz5Vfdj9-Dbnc_gAwQPuXu1WM_XPJ6hVKwcgH5SStoD17nv7RTQTsZP62o3/exec";
+
+
+let scanning = true;
+
+
+function showResult(type, message, name) {
+
+  const result = document.getElementById("result");
+  const nameBox = document.getElementById("name");
+
+  result.className = type;
+  result.innerHTML = message;
+
+  if (name) {
+    nameBox.innerHTML = "Name: <b>" + name + "</b>";
+  } else {
+    nameBox.innerHTML = "";
+  }
+}
+
+
+function verifyTicket(code) {
+
+  scanning = false;
+
+  showResult(
+    "checking",
+    "⏳ CHECKING...",
+    ""
+  );
+
+  const callbackName =
+    "qrCallback_" + Date.now();
+
+
+  window[callbackName] = function(data) {
+
+    if (data.status === "VALID") {
+
+      showResult(
+        "valid",
+        "✅ VALID ENTRY",
+        data.name
+      );
+
+    }
+
+    else if (data.status === "USED") {
+
+      showResult(
+        "used",
+        "❌ ALREADY USED",
+        data.name
+      );
+
+    }
+
+    else {
+
+      showResult(
+        "invalid",
+        "❌ INVALID TICKET",
+        ""
+      );
+
+    }
+
+
+    delete window[callbackName];
+
+
+    setTimeout(function() {
+
+      showResult(
+        "",
+        "Scan a ticket QR",
+        ""
+      );
+
+      scanning = true;
+
+    }, 2500);
+
+  };
+
+
+  const script = document.createElement("script");
+
+
+  script.src =
+    API_URL +
+    "?action=scan" +
+    "&code=" +
+    encodeURIComponent(code) +
+    "&callback=" +
+    callbackName;
+
+
+  script.onerror = function() {
+
+    showResult(
+      "invalid",
+      "⚠️ SERVER ERROR",
+      ""
+    );
+
+    delete window[callbackName];
+
+    setTimeout(function() {
+
+      scanning = true;
+
+      showResult(
+        "",
+        "Scan a ticket QR",
+        ""
+      );
+
+    }, 2500);
+
+  };
+
+
+  document.body.appendChild(script);
+
+}
+
+
+function onScanSuccess(decodedText) {
+
+  if (!scanning) return;
+
+  const code = decodedText.trim();
+
+  if (!code) return;
+
+  verifyTicket(code);
+
+}
+
+
+function onScanFailure(error) {
+  // Scanner continuously tries to detect QR.
+}
+
+
+const scanner = new Html5QrcodeScanner(
+  "reader",
+  {
+    fps: 10,
+
+    qrbox: {
+      width: 280,
+      height: 280
+    },
+
+    rememberLastUsedCamera: true,
+
+    supportedScanTypes: [
+      Html5QrcodeScanType.SCAN_TYPE_CAMERA
+    ]
+  },
+
+  false
+);
+
+
+scanner.render(
+  onScanSuccess,
+  onScanFailure
+);
+
+</script>
+
+</body>
+</html>
